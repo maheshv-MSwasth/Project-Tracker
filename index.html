@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Management Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #ffd166;
+    --text: #e8eaf6;
+    --text-muted: #8892b0;
+    --green: #2ecc71;
+    --yellow: #f39c12;
+    --red: #e74c3c;
+    --blue: #3498db;
+    --purple: #9b59b6;
+    --orange: #e67e22;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    position: fixed; top: 0; left: 0;
+    width: 240px; height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    z-index: 100; transition: width .3s;
+    overflow: hidden;
+  }
+  #sidebar.collapsed { width: 64px; }
+  .sidebar-header {
+    padding: 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-logo {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px; flex-shrink: 0;
+  }
+  .sidebar-title { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .sidebar-subtitle { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  #toggle-sidebar {
+    margin-left: auto; background: none; border: none;
+    color: var(--text-muted); cursor: pointer; font-size: 18px; flex-shrink: 0;
+  }
+  .nav-section { padding: 12px 8px 4px; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; cursor: pointer; border-radius: 8px;
+    margin: 2px 8px; transition: background .2s; white-space: nowrap;
+    font-size: 14px;
+  }
+  .nav-item:hover { background: var(--surface2); }
+  .nav-item.active { background: var(--accent); color: #fff; }
+  .nav-icon { font-size: 18px; flex-shrink: 0; width: 22px; text-align: center; }
+  .nav-label { overflow: hidden; }
+  #sidebar.collapsed .nav-label,
+  #sidebar.collapsed .nav-section,
+  #sidebar.collapsed .sidebar-title,
+  #sidebar.collapsed .sidebar-subtitle { display: none; }
+
+  /* ── Main ── */
+  #main {
+    margin-left: 240px; transition: margin-left .3s;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  #main.expanded { margin-left: 64px; }
+
+  /* ── Topbar ── */
+  #topbar {
+    position: sticky; top: 0; z-index: 90;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 24px;
+  }
+  #topbar h1 { font-size: 18px; font-weight: 700; flex: 1; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    padding: 8px 16px; border-radius: 8px; border: none;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px; transition: opacity .2s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* ── Pages ── */
+  .page { display: none; padding: 24px; }
+  .page.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .card-title { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .card-value { font-size: 28px; font-weight: 700; }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+    border-left: 4px solid var(--accent);
+  }
+  .stat-card.green { border-left-color: var(--green); }
+  .stat-card.yellow { border-left-color: var(--yellow); }
+  .stat-card.red { border-left-color: var(--red); }
+  .stat-card.blue { border-left-color: var(--blue); }
+  .stat-card.purple { border-left-color: var(--purple); }
+  .stat-value { font-size: 32px; font-weight: 800; margin-bottom: 4px; }
+  .stat-label { font-size: 12px; color: var(--text-muted); }
+
+  /* ── Filters & Search ── */
+  .toolbar {
+    display: flex; gap: 10px; margin-bottom: 16px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .search-input {
+    flex: 1; min-width: 200px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 8px 14px;
+    font-size: 13px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  select.filter-select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 8px 12px;
+    font-size: 13px; outline: none; cursor: pointer;
+  }
+  select.filter-select:focus { border-color: var(--accent); }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: var(--surface2); }
+  th {
+    padding: 12px 14px; text-align: left; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  th:hover { color: var(--text); }
+  td { padding: 11px 14px; border-top: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: rgba(108,99,255,.06); }
+  .td-project { font-weight: 600; max-width: 220px; }
+  .td-owner { color: var(--text-muted); white-space: nowrap; }
+  .td-actions { white-space: nowrap; display: flex; gap: 6px; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-completed { background: rgba(46,204,113,.15); color: #2ecc71; }
+  .badge-ongoing { background: rgba(52,152,219,.15); color: #3498db; }
+  .badge-inprogress { background: rgba(156,99,255,.15); color: #9c63ff; }
+  .badge-onhold { background: rgba(231,76,60,.15); color: #e74c3c; }
+  .badge-active { background: rgba(0,212,170,.15); color: #00d4aa; }
+  .badge-live { background: rgba(46,204,113,.15); color: #2ecc71; }
+  .badge-deployed { background: rgba(52,152,219,.15); color: #3498db; }
+  .badge-improved { background: rgba(243,156,18,.15); color: #f39c12; }
+  .badge-pending { background: rgba(231,76,60,.15); color: #e74c3c; }
+  .badge-paused { background: rgba(231,76,60,.15); color: #e74c3c; }
+  .badge-continuous { background: rgba(0,212,170,.15); color: #00d4aa; }
+
+  /* ── Progress Bar ── */
+  .progress-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .progress-bar {
+    flex: 1; height: 6px; background: var(--surface2);
+    border-radius: 4px; overflow: hidden; min-width: 60px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .4s;
+  }
+  .progress-pct { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.6); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; width: 95%; max-width: 620px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .modal-title { font-size: 17px; font-weight: 700; }
+  .modal-close {
+    background: none; border: none; color: var(--text-muted);
+    font-size: 22px; cursor: pointer; line-height: 1;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    font-size: 13px; outline: none; width: 100%;
+    font-family: inherit;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ── Owner Cards ── */
+  .owner-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .owner-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .owner-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .owner-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; flex-shrink: 0;
+  }
+  .owner-name { font-weight: 700; font-size: 15px; }
+  .owner-count { font-size: 12px; color: var(--text-muted); }
+  .owner-projects { display: flex; flex-direction: column; gap: 6px; }
+  .owner-project-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; padding: 5px 8px; border-radius: 6px;
+    background: var(--surface2);
+  }
+  .owner-project-name { flex: 1; margin-right: 8px; }
+
+  /* ── Timeline ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .timeline-item {
+    display: flex; gap: 16px; position: relative;
+  }
+  .timeline-item::before {
+    content: ''; position: absolute; left: 19px; top: 40px;
+    width: 2px; height: calc(100% - 16px); background: var(--border);
+  }
+  .timeline-item:last-child::before { display: none; }
+  .timeline-dot {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; border: 2px solid var(--border);
+    background: var(--surface2); z-index: 1;
+  }
+  .timeline-content {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 16px;
+  }
+  .timeline-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .timeline-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+  .timeline-desc { font-size: 12px; color: var(--text-muted); }
+
+  /* ── Kanban ── */
+  .kanban-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px; align-items: start;
+  }
+  .kanban-col { background: var(--surface2); border-radius: 12px; padding: 14px; }
+  .kanban-col-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .5px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .kanban-count {
+    background: var(--border); padding: 2px 7px;
+    border-radius: 10px; font-size: 11px;
+  }
+  .kanban-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; margin-bottom: 8px;
+    cursor: pointer; transition: border-color .2s;
+  }
+  .kanban-card:hover { border-color: var(--accent); }
+  .kanban-card-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .kanban-card-owner { font-size: 11px; color: var(--text-muted); }
+
+  /* ── Daily Log ── */
+  .daily-log-entry {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .daily-log-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .daily-log-title { font-weight: 600; font-size: 14px; }
+  .daily-log-date { font-size: 11px; color: var(--text-muted); }
+  .daily-log-body { font-size: 13px; color: var(--text-muted); }
+
+  /* ── Section title ── */
+  .section-title {
+    font-size: 15px; font-weight: 700; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Pending list ── */
+  .pending-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px;
+  }
+  .pending-icon { font-size: 18px; flex-shrink: 0; }
+  .pending-project { font-weight: 600; font-size: 13px; }
+  .pending-owner { font-size: 11px; color: var(--text-muted); }
+  .pending-desc { font-size: 12px; color: var(--accent4); margin-top: 4px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 18px;
+    display: none; align-items: center; gap: 10px;
+    z-index: 300; font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  }
+  #toast.show { display: flex; }
+
+  /* Tag */
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; background: var(--surface2); color: var(--text-muted);
+    margin-right: 4px;
+  }
+
+  @media(max-width: 768px) {
+    #sidebar { width: 64px; }
+    #sidebar .nav-label, #sidebar .nav-section,
+    #sidebar .sidebar-title, #sidebar .sidebar-subtitle { display: none; }
+    #main { margin-left: 64px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .kanban-board { grid-template-columns: 1fr 1fr; }
+  }
+  @media(max-width: 480px) {
+    .kanban-board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">PM</div>
+    <div>
+      <div class="sidebar-title">ProjTrack</div>
+      <div class="sidebar-subtitle">Team Dashboard</div>
+    </div>
+    <button id="toggle-sidebar" onclick="toggleSidebar()">☰</button>
+  </div>
+  <div class="nav-section">Main</div>
+  <div class="nav-item active" onclick="showPage('dashboard')">
+    <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="showPage('projects')">
+    <span class="nav-icon">📋</span><span class="nav-label">All Projects</span>
+  </div>
+  <div class="nav-item" onclick="showPage('kanban')">
+    <span class="nav-icon">📌</span><span class="nav-label">Kanban Board</span>
+  </div>
+  <div class="nav-section">Team</div>
+  <div class="nav-item" onclick="showPage('owners')">
+    <span class="nav-icon">👥</span><span class="nav-label">Owners</span>
+  </div>
+  <div class="nav-item" onclick="showPage('pending')">
+    <span class="nav-icon">⚠️</span><span class="nav-label">Pending / Blockers</span>
+  </div>
+  <div class="nav-section">Logs</div>
+  <div class="nav-item" onclick="showPage('daily')">
+    <span class="nav-icon">📅</span><span class="nav-label">Daily Log</span>
+  </div>
+  <div class="nav-item" onclick="showPage('timeline')">
+    <span class="nav-icon">📈</span><span class="nav-label">Timeline</span>
+  </div>
+</nav>
+
+<!-- Main -->
+<div id="main">
+  <!-- Topbar -->
+  <div id="topbar">
+    <h1 id="page-title">Dashboard</h1>
+    <div class="topbar-actions">
+      <span id="today-date" style="font-size:13px;color:var(--text-muted)"></span>
+      <button class="btn btn-primary" onclick="openAddModal()">＋ Add Project</button>
+    </div>
+  </div>
+
+  <!-- ── Dashboard ── -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-row" id="stats-row"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+      <!-- Pending blockers -->
+      <div>
+        <div class="section-title">⚠️ Pending / Blockers</div>
+        <div id="dash-pending"></div>
+      </div>
+      <!-- Ongoing daily -->
+      <div>
+        <div class="section-title">🔄 Daily Recurring Tasks</div>
+        <div id="dash-daily"></div>
+      </div>
+    </div>
+
+    <div class="section-title">📋 Recent Projects</div>
+    <div class="table-wrap">
+      <table id="dash-table">
+        <thead>
+          <tr>
+            <th>Project</th><th>Owner</th><th>Status</th><th>Progress</th><th>Next Step</th>
+          </tr>
+        </thead>
+        <tbody id="dash-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── All Projects ── -->
+  <div class="page" id="page-projects">
+    <div class="toolbar">
+      <input class="search-input" id="proj-search" placeholder="🔍 Search projects, owners…" oninput="renderProjectsTable()">
+      <select class="filter-select" id="proj-status-filter" onchange="renderProjectsTable()">
+        <option value="">All Statuses</option>
+      </select>
+      <select class="filter-select" id="proj-owner-filter" onchange="renderProjectsTable()">
+        <option value="">All Owners</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('project')">Project ↕</th>
+            <th onclick="sortBy('owner')">Owner ↕</th>
+            <th onclick="sortBy('status')">Status ↕</th>
+            <th>Progress</th>
+            <th>Timeline</th>
+            <th>What's Done</th>
+            <th>Pending / Next</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="proj-tbody"></tbody>
+      </table>
+    </div>
+    <div id="proj-count" style="margin-top:10px;font-size:12px;color:var(--text-muted)"></div>
+  </div>
+
+  <!-- ── Kanban ── -->
+  <div class="page" id="page-kanban">
+    <div class="kanban-board" id="kanban-board"></div>
+  </div>
+
+  <!-- ── Owners ── -->
+  <div class="page" id="page-owners">
+    <div class="owner-grid" id="owner-grid"></div>
+  </div>
+
+  <!-- ── Pending ── -->
+  <div class="page" id="page-pending">
+    <div class="section-title">⚠️ Pending Tasks & Blockers</div>
+    <div id="pending-list"></div>
+  </div>
+
+  <!-- ── Daily Log ── -->
+  <div class="page" id="page-daily">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="section-title" style="margin:0">📅 Daily Log</div>
+      <button class="btn btn-primary" onclick="openDailyLogModal()">＋ Add Log Entry</button>
+    </div>
+    <div id="daily-log-list"></div>
+  </div>
+
+  <!-- ── Timeline ── -->
+  <div class="page" id="page-timeline">
+    <div class="section-title">📈 Project Timeline</div>
+    <div class="timeline" id="timeline-list"></div>
+  </div>
+</div>
+
+<!-- Add / Edit Project Modal -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title-text">Add Project</div>
+      <button class="modal-close" onclick="closeModal('project-modal')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Project Name *</label>
+        <input class="form-input" id="f-project" placeholder="Enter project name">
+      </div>
+      <div class="form-group">
+        <label>Owner *</label>
+        <input class="form-input" id="f-owner" placeholder="Owner name">
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select class="form-select" id="f-status">
+          <option>Ongoing</option>
+          <option>In progress</option>
+          <option>Completed</option>
+          <option>Active</option>
+          <option>Live</option>
+          <option>Deployed</option>
+          <option>Improved</option>
+          <option>On hold</option>
+          <option>Pending</option>
+          <option>Paused</option>
+          <option>Continuous</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Completion % (0–1)</label>
+        <input class="form-input" id="f-completion" type="number" min="0" max="1" step="0.1" placeholder="0.0 – 1.0">
+      </div>
+      <div class="form-group">
+        <label>Timeline Start</label>
+        <input class="form-input" id="f-timeline-start" type="date">
+      </div>
+      <div class="form-group">
+        <label>Timeline End</label>
+        <input class="form-input" id="f-timeline-end" type="date">
+      </div>
+      <div class="form-group full">
+        <label>What's Done</label>
+        <textarea class="form-textarea" id="f-done" placeholder="Describe completed work…"></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Pending / Next Step</label>
+        <textarea class="form-textarea" id="f-pending" placeholder="What's pending or next?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('project-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProject()">Save Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Log Modal -->
+<div class="modal-overlay" id="daily-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Daily Log Entry</div>
+      <button class="modal-close" onclick="closeModal('daily-modal')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Project</label>
+        <select class="form-select" id="dl-project"></select>
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input class="form-input" id="dl-date" type="date">
+      </div>
+      <div class="form-group">
+        <label>Logged By</label>
+        <input class="form-input" id="dl-by" placeholder="Your name">
+      </div>
+      <div class="form-group full">
+        <label>Update / Note</label>
+        <textarea class="form-textarea" id="dl-note" placeholder="What happened today?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('daily-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDailyLog()">Save Log</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width:400px;text-align:center">
+    <div style="font-size:40px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="margin-bottom:8px">Delete Project?</div>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px">This action cannot be undone.</p>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-ghost" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">✅ <span id="toast-msg"></span></div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+const INITIAL_PROJECTS = [
+  { id:1, project:'State-wise shrinkage report', owner:'Shalinee Singh', status:'Ongoing', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Report generated and shared daily', pending:'Continue daily sharing' },
+  { id:2, project:'State-wise FDB report', owner:'Shalinee Singh', status:'Ongoing', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Report generated and shared daily', pending:'Continue daily sharing' },
+  { id:3, project:'BM review form tracking', owner:'Trisha', status:'Completed', completion:1.0, timelineStart:'2025-08-04', timelineEnd:'2026-01-20', date:'2026-01-20', done:'Dashboard created; online team added; ongoing tracking and issue resolution', pending:'None' },
+  { id:4, project:'DC Trip visit dashboard tracking', owner:'Trisha', status:'Completed', completion:1.0, timelineStart:'2026-01-05', timelineEnd:'2026-01-20', date:'2026-01-20', done:'Back-end data correction and updates; DC backend mapping issues resolved', pending:'None' },
+  { id:5, project:'Awareness Tracking for Nurses', owner:'Rashmi Rohira', status:'In progress', completion:0.5, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Approach defined to identify awareness call coverage at enrollment using 3-month policy enrollment + call-done data; request raised to concerned department', pending:'Enrollment data not received yet; cross-check with enrollment data pending' },
+  { id:6, project:'Nurse / Doctor Feedback Module', owner:'Rashmi Rohira', status:'In progress', completion:0.7, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Multiple enhancements completed to improve structure, usability, reporting quality, and overall impact', pending:'None' },
+  { id:7, project:'Business PPT restructuring', owner:'Rashmi Rohira', status:'Completed', completion:1.0, timelineStart:'2026-02-01', timelineEnd:'2026-02-20', date:'2026-02-20', done:'12 business PPTs restructured in the new format, including Muthoot and ESAF', pending:'None' },
+  { id:8, project:'TNI for nurse', owner:'Rashmi Rohira', status:'On hold', completion:0.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'—', pending:'On hold due to Cashpor crunch; restart planned from Feb 21, 2026' },
+  { id:9, project:'Doc link creation & consultation data management', owner:'Rashmi Rohira', status:'In progress', completion:0.7, timelineStart:'2026-02-01', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Managing doctor IDs and module links; creating links for new doctors; tracking consultation count day-wise with time per consultation', pending:'Some ID creation pending' },
+  { id:10, project:'Awareness Call', owner:'Mehjabin', status:'Ongoing', completion:1.0, timelineStart:'2026-01-20', timelineEnd:'2026-02-21', date:'2026-02-21', done:'Daily awareness audit tracking; pushing nurses; reviewing audits and arranging TNI if repeated mistakes; monitoring SS attachments; helping coverage; updated mail trail follow-up', pending:'Calling and checking with nurses not doing awareness' },
+  { id:11, project:'Cashpor instrument tracker', owner:'Nisha Munjal', status:'Active', completion:1.0, timelineStart:'2025-06-01', timelineEnd:'', date:'', done:'In process and actively tracked', pending:'—' },
+  { id:12, project:'Cashpor M-Insure app login tracker', owner:'Nisha Munjal', status:'Active', completion:1.0, timelineStart:'2025-06-01', timelineEnd:'', date:'', done:'In process and actively tracked', pending:'—' },
+  { id:13, project:'Tech issues', owner:'Nisha Munjal', status:'Active', completion:1.0, timelineStart:'2025-12-15', timelineEnd:'', date:'', done:'In process and actively tracked', pending:'—' },
+  { id:14, project:'Cashpor inventory tracking', owner:'Nisha Munjal', status:'Active', completion:1.0, timelineStart:'2026-01-20', timelineEnd:'', date:'', done:'In process and actively tracked', pending:'—' },
+  { id:15, project:'DC Visit Tracking Portal', owner:'Abhinay', status:'Improved', completion:0.9, timelineStart:'', timelineEnd:'', date:'', done:'Image upload issue resolved; duplicate mapping fixed', pending:'—' },
+  { id:16, project:'Nurse Login Portal', owner:'Abhinay', status:'Active', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Late Arrival / Present / Half Day / Absent bifurcation; reduced fields; discrepancy tracking portal; TLs actively using; issues identified and resolved', pending:'—' },
+  { id:17, project:'Skewness Tracking Dashboard', owner:'Abhinay', status:'In progress', completion:0.8, timelineStart:'', timelineEnd:'', date:'', done:'Added metrics (Unique Policies, High-Risk Policies, Repeated Patients, Consultation-to-Policy Ratio); data dump received', pending:'Integrate dump and take dashboard live' },
+  { id:18, project:'Policy and Consultation Tracking Portal', owner:'Abhinay', status:'Pending', completion:0.6, timelineStart:'', timelineEnd:'', date:'', done:'Requested offline and online branch bifurcation data from TLs', pending:'Update data once received so it reflects in the portal' },
+  { id:19, project:'Nurse Camp Visit Attendance Portal', owner:'Abhinay', status:'Active', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Implemented and used by Tonmoy (East); requested authentication enhancement; created 300+ login IDs', pending:'Authentication enhancement' },
+  { id:20, project:'Survey Form Portal', owner:'Abhinay', status:'Paused', completion:0.9, timelineStart:'', timelineEnd:'', date:'', done:'Web app developed and deployed; TLs started using; responses analyzed', pending:'Survey temporarily stopped as per instructions' },
+  { id:21, project:'Delayed cases', owner:'Yogesh Maurya', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Company-wide delayed cases tracked and shared; partner-wise cases shared for RCA; agent and pharmacist mistakes rechecked (Feb 9–16)', pending:'None' },
+  { id:22, project:'Skewness (Jan 2026)', owner:'Yogesh Maurya', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Jan\'26 data prepared state-wise; shared with partner UH/TLs; high-risk policies shared for RCA', pending:'None' },
+  { id:23, project:'FDB tracking', owner:'Yogesh Maurya', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Level 2 tracking completed; audits by QAs; training initiated; additional QA form created; analysis of low connected %; nurse push for daily FDB counts', pending:'None' },
+  { id:24, project:'AI clinic hygiene videos', owner:'Pooja', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Fetched all outputs of assigned clinic marketing videos', pending:'None' },
+  { id:25, project:'DC issue tracking', owner:'Sneha', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Tracked issues raised by DC daily; updated issue tracker; followed up', pending:'None' },
+  { id:26, project:'SMS automation', owner:'Edwin Rajan', status:'Active', completion:0.9, timelineStart:'2025-07-14', timelineEnd:'2026-02-14', date:'2026-02-14', done:'Enrollment SMS completed last year; plan created for clinic locator SMS merged partner-wise', pending:'Recharge in progress; resume pending Jan enrollment + clinic locator SMS after recharge' },
+  { id:27, project:'Attachment state-wise (last 3 months)', owner:'Edwin Rajan', status:'Completed', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'State-wise attachments 100% complete; started analyzing and integrating into system', pending:'Continue integration' },
+  { id:28, project:'Breakeven', owner:'Edwin Rajan', status:'Completed', completion:1.0, timelineStart:'2025-12-15', timelineEnd:'2026-02-17', date:'2026-02-17', done:'Completed', pending:'—' },
+  { id:29, project:'BM Review & Dashboarding', owner:'Suraj', status:'In progress', completion:0.9, timelineStart:'', timelineEnd:'', date:'', done:'App development, mapping, and dashboard deployment completed; branches added; deployed to team', pending:'Wider usage and full adoption across branches' },
+  { id:30, project:'Call Center Solution', owner:'Sagar', status:'Live', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Call handling, TL/Manager dashboards, call tracking live and operational; support ongoing', pending:'Ongoing support as needed' },
+  { id:31, project:'User Management – Exotel migration', owner:'Sagar', status:'In progress', completion:0.9, timelineStart:'', timelineEnd:'', date:'', done:'Migration near completion; inactive IDs deleted; admin count optimized', pending:'~170 IDs still pending' },
+  { id:32, project:'Agent performance tracking', owner:'Sagar', status:'In progress', completion:0.9, timelineStart:'', timelineEnd:'', date:'', done:'Testing completed', pending:'Company-wide deployment planned this month; full utilization after final development is completed' },
+  { id:33, project:'Company-wide P&L (state-wise monthly)', owner:'Sagar', status:'Continuous', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Shared till Dec and presented in global call; mapping details collected', pending:'Continue monthly reporting' },
+  { id:34, project:'Map locator', owner:'Dinesh', status:'Completed', completion:1.0, timelineStart:'2025-06-01', timelineEnd:'', date:'', done:'All clinics added in map locator', pending:'None' },
+  { id:35, project:'Wellness', owner:'Dinesh', status:'Completed', completion:1.0, timelineStart:'2025-04-10', timelineEnd:'', date:'', done:'452 policies done', pending:'None' },
+  { id:36, project:'M-Affinity', owner:'Dinesh', status:'Ongoing', completion:0.5, timelineStart:'2025-11-01', timelineEnd:'', date:'', done:'51 MSS hired and 61 policies done', pending:'—' },
+  { id:37, project:'State-wise awareness calls report', owner:'Tanmoy Bagchi', status:'Ongoing', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Generated and shared daily', pending:'Continue daily sharing' },
+  { id:38, project:'State-wise defaulter % report', owner:'Tanmoy Bagchi', status:'Ongoing', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Generated and shared daily', pending:'Continue daily sharing' },
+  { id:39, project:'Nurse referral system for sales leads', owner:'Tonmoy Buragohain', status:'Live', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Fully developed and operational', pending:'Ongoing ops' },
+  { id:40, project:'Field tracker system (GPS-based nurse tracking)', owner:'Tonmoy Buragohain', status:'Deployed', completion:1.0, timelineStart:'', timelineEnd:'', date:'', done:'Deployed for tracking nurses in the field using GPS coordinates', pending:'Ongoing ops' },
+  { id:41, project:'Dashboard (Siyad)', owner:'Siyad', status:'In progress', completion:0.8, timelineStart:'', timelineEnd:'', date:'', done:'Core components finalized and functioning', pending:'Dashboard section pending; completion timeline to be shared' },
+  { id:42, project:'Doc link status', owner:'Rajdeep Kaur', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Regularly checking doctor IDs for missing recordings; informing TL/Senior/QA; verifying recording start and technical issues', pending:'None' },
+  { id:43, project:'Recording finding', owner:'Rajdeep Kaur', status:'Completed', completion:1.0, timelineStart:'2026-01-21', timelineEnd:'2026-02-20', date:'2026-02-20', done:'Finds recordings for audits where QA lacks access; identifies customer details; extracts needed portion; shares recording file for RCA support', pending:'None' },
+];
+
+let projects = JSON.parse(localStorage.getItem('pm_projects') || 'null') || INITIAL_PROJECTS;
+let dailyLogs = JSON.parse(localStorage.getItem('pm_daily_logs') || '[]');
+let nextId = Math.max(...projects.map(p=>p.id), 0) + 1;
+let editingId = null;
+let deletingId = null;
+let sortKey = null, sortDir = 1;
+
+function save() {
+  localStorage.setItem('pm_projects', JSON.stringify(projects));
+  localStorage.setItem('pm_daily_logs', JSON.stringify(dailyLogs));
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function statusBadge(s) {
+  const map = {
+    'Completed':'completed','Completed / Ongoing monitoring':'completed',
+    'Ongoing':'ongoing','Continuous':'continuous',
+    'In progress':'inprogress','Active':'active',
+    'Live':'live','Deployed':'deployed','Improved':'improved',
+    'On hold':'onhold','Pending':'pending','Paused':'paused','Going live soon':'inprogress',
+    'Data update pending':'pending','Deployed / paused':'paused',
+    'Improved / in use':'active','Completed / support':'completed',
+  };
+  const cls = map[s] || 'ongoing';
+  return `<span class="badge badge-${cls}">${s}</span>`;
+}
+
+function progressBar(v) {
+  const pct = v === null || v === undefined || v === '' ? null : Math.round(parseFloat(v)*100);
+  if (pct === null || isNaN(pct)) return '<span style="color:var(--text-muted);font-size:12px">—</span>';
+  return `<div class="progress-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><span class="progress-pct">${pct}%</span></div>`;
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); } catch(e){ return d; }
+}
+
+function avatarColor(name) {
+  const colors = ['#6c63ff','#00d4aa','#ff6b6b','#ffd166','#3498db','#e67e22','#9b59b6','#2ecc71','#e74c3c','#1abc9c'];
+  let h = 0; for(let c of name) h = (h*31 + c.charCodeAt(0)) % colors.length;
+  return colors[h];
+}
+
+function initials(name) {
+  return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')?.includes("'"+id+"'")) n.classList.add('active');
+  });
+  const titles = {dashboard:'Dashboard',projects:'All Projects',kanban:'Kanban Board',
+    owners:'Owners',pending:'Pending / Blockers',daily:'Daily Log',timeline:'Timeline'};
+  document.getElementById('page-title').textContent = titles[id] || id;
+  renderPage(id);
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+  document.getElementById('main').classList.toggle('expanded');
+}
+
+// ── Render Pages ──────────────────────────────────────────────────────────────
+function renderPage(id) {
+  if(id==='dashboard') renderDashboard();
+  else if(id==='projects') renderProjectsTable();
+  else if(id==='kanban') renderKanban();
+  else if(id==='owners') renderOwners();
+  else if(id==='pending') renderPending();
+  else if(id==='daily') renderDailyLog();
+  else if(id==='timeline') renderTimeline();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const total = projects.length;
+  const completed = projects.filter(p=>p.status.toLowerCase().includes('completed')||p.status==='Live'||p.status==='Deployed').length;
+  const inprog = projects.filter(p=>['In progress','Active','Ongoing','Continuous','Improved','Improved / in use'].includes(p.status)).length;
+  const onhold = projects.filter(p=>p.status==='On hold'||p.status==='Paused'||p.status==='Deployed / paused').length;
+  const pending = projects.filter(p=>p.pending && p.pending!=='None' && p.pending!=='—' && p.pending!=='No').length;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card blue"><div class="stat-value">${total}</div><div class="stat-label">Total Projects</div></div>
+    <div class="stat-card green"><div class="stat-value">${completed}</div><div class="stat-label">Completed / Live</div></div>
+    <div class="stat-card"><div class="stat-value">${inprog}</div><div class="stat-label">In Progress / Active</div></div>
+    <div class="stat-card yellow"><div class="stat-value">${pending}</div><div class="stat-label">Have Pending Items</div></div>
+    <div class="stat-card red"><div class="stat-value">${onhold}</div><div class="stat-label">On Hold / Paused</div></div>
+  `;
+
+  // Pending blockers
+  const pendingItems = projects.filter(p=>p.pending && p.pending!=='None' && p.pending!=='—' && p.pending!=='No' && p.pending!=='Ongoing support as needed' && p.pending!=='Ongoing ops' && p.pending!=='Continue daily sharing' && p.pending!=='Continue monthly reporting' && p.pending!=='Continue integration').slice(0,5);
+  document.getElementById('dash-pending').innerHTML = pendingItems.map(p=>`
+    <div class="pending-item" style="margin-bottom:8px">
+      <span class="pending-icon">🔴</span>
+      <div>
+        <div class="pending-project">${p.project}</div>
+        <div class="pending-owner">${p.owner}</div>
+        <div class="pending-desc">${p.pending}</div>
+      </div>
+    </div>
+  `).join('') || '<p style="color:var(--text-muted);font-size:13px">No blockers 🎉</p>';
+
+  // Daily recurring
+  const daily = projects.filter(p=>p.status==='Ongoing'||p.status==='Continuous').slice(0,6);
+  document.getElementById('dash-daily').innerHTML = daily.map(p=>`
+    <div class="pending-item" style="margin-bottom:8px">
+      <span class="pending-icon">🔄</span>
+      <div>
+        <div class="pending-project">${p.project}</div>
+        <div class="pending-owner" style="color:var(--accent2)">${p.owner}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Recent table (last 10)
+  const recent = [...projects].slice(-10).reverse();
+  document.getElementById('dash-tbody').innerHTML = recent.map(p=>`
+    <tr>
+      <td class="td-project">${p.project}</td>
+      <td class="td-owner">${p.owner}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="min-width:120px">${progressBar(p.completion)}</td>
+      <td style="max-width:200px;font-size:12px;color:var(--text-muted)">${p.pending||'—'}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Projects Table ────────────────────────────────────────────────────────────
+function populateFilters() {
+  const statuses = [...new Set(projects.map(p=>p.status))].sort();
+  const owners = [...new Set(projects.map(p=>p.owner))].sort();
+  const sf = document.getElementById('proj-status-filter');
+  const of = document.getElementById('proj-owner-filter');
+  const curS = sf.value, curO = of.value;
+  sf.innerHTML = '<option value="">All Statuses</option>' + statuses.map(s=>`<option ${s===curS?'selected':''}>${s}</option>`).join('');
+  of.innerHTML = '<option value="">All Owners</option>' + owners.map(o=>`<option ${o===curO?'selected':''}>${o}</option>`).join('');
+}
+
+function renderProjectsTable() {
+  populateFilters();
+  const q = (document.getElementById('proj-search')?.value||'').toLowerCase();
+  const sf = document.getElementById('proj-status-filter')?.value||'';
+  const of = document.getElementById('proj-owner-filter')?.value||'';
+  let data = projects.filter(p=>{
+    const match = !q || p.project.toLowerCase().includes(q)||p.owner.toLowerCase().includes(q)||
+      (p.done||'').toLowerCase().includes(q)||(p.pending||'').toLowerCase().includes(q);
+    const statusMatch = !sf || p.status===sf;
+    const ownerMatch = !of || p.owner===of;
+    return match && statusMatch && ownerMatch;
+  });
+  if(sortKey) data = data.sort((a,b)=>{
+    const av=a[sortKey]||'', bv=b[sortKey]||'';
+    return sortDir*(av>bv?1:av<bv?-1:0);
+  });
+
+  document.getElementById('proj-tbody').innerHTML = data.map(p=>`
+    <tr>
+      <td class="td-project">${p.project}</td>
+      <td class="td-owner">${p.owner}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="min-width:110px">${progressBar(p.completion)}</td>
+      <td style="font-size:11px;color:var(--text-muted);white-space:nowrap">${p.timelineStart?fmtDate(p.timelineStart):'—'} ${p.timelineEnd?'→ '+fmtDate(p.timelineEnd):''}</td>
+      <td style="max-width:200px;font-size:12px;color:var(--text-muted)">${p.done||'—'}</td>
+      <td style="max-width:180px;font-size:12px;color:${p.pending&&p.pending!=='None'&&p.pending!=='—'&&p.pending!=='No'?'var(--accent4)':'var(--text-muted)'}">${p.pending||'—'}</td>
+      <td>
+        <div class="td-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditModal(${p.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="openDeleteModal(${p.id})">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  document.getElementById('proj-count').textContent = `Showing ${data.length} of ${projects.length} projects`;
+}
+
+function sortBy(key) {
+  if(sortKey===key) sortDir*=-1; else { sortKey=key; sortDir=1; }
+  renderProjectsTable();
+}
+
+// ── Kanban ────────────────────────────────────────────────────────────────────
+function renderKanban() {
+  const cols = [
+    { key:'completed', label:'✅ Completed', statuses:['Completed','Completed / Ongoing monitoring','Completed / support','Live','Deployed'] },
+    { key:'active', label:'🔵 Active / Ongoing', statuses:['Active','Ongoing','Continuous','Improved','Improved / in use'] },
+    { key:'inprogress', label:'🟣 In Progress', statuses:['In progress','Going live soon'] },
+    { key:'pending', label:'🟡 Pending / Data Update', statuses:['Pending','Data update pending'] },
+    { key:'hold', label:'🔴 On Hold / Paused', statuses:['On hold','Paused','Deployed / paused'] },
+  ];
+  document.getElementById('kanban-board').innerHTML = cols.map(col=>{
+    const items = projects.filter(p=>col.statuses.includes(p.status));
+    return `
+      <div class="kanban-col">
+        <div class="kanban-col-title">${col.label}<span class="kanban-count">${items.length}</span></div>
+        ${items.map(p=>`
+          <div class="kanban-card" onclick="openEditModal(${p.id})">
+            <div class="kanban-card-title">${p.project}</div>
+            <div class="kanban-card-owner">👤 ${p.owner}</div>
+            ${p.completion!==''&&p.completion!==null?`<div style="margin-top:8px">${progressBar(p.completion)}</div>`:''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Owners ────────────────────────────────────────────────────────────────────
+function renderOwners() {
+  const ownerMap = {};
+  projects.forEach(p=>{
+    if(!ownerMap[p.owner]) ownerMap[p.owner]=[];
+    ownerMap[p.owner].push(p);
+  });
+  document.getElementById('owner-grid').innerHTML = Object.entries(ownerMap).sort((a,b)=>a[0]>b[0]?1:-1).map(([owner,ps])=>`
+    <div class="owner-card">
+      <div class="owner-header">
+        <div class="owner-avatar" style="background:${avatarColor(owner)}">${initials(owner)}</div>
+        <div>
+          <div class="owner-name">${owner}</div>
+          <div class="owner-count">${ps.length} project${ps.length!==1?'s':''}</div>
+        </div>
+      </div>
+      <div class="owner-projects">
+        ${ps.map(p=>`
+          <div class="owner-project-row">
+            <span class="owner-project-name">${p.project}</span>
+            ${statusBadge(p.status)}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Pending ───────────────────────────────────────────────────────────────────
+function renderPending() {
+  const skip = new Set(['None','—','No','Ongoing support as needed','Ongoing ops','Continue daily sharing','Continue monthly reporting','Continue integration']);
+  const items = projects.filter(p=>p.pending&&!skip.has(p.pending));
+  document.getElementById('pending-list').innerHTML = items.length ? items.map(p=>`
+    <div class="pending-item">
+      <span class="pending-icon">${p.status==='On hold'?'🔴':'⚠️'}</span>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span class="pending-project">${p.project}</span>
+          ${statusBadge(p.status)}
+        </div>
+        <div class="pending-owner">👤 ${p.owner}</div>
+        <div class="pending-desc">${p.pending}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="openEditModal(${p.id})">✏️ Edit</button>
+    </div>
+  `).join('') : '<p style="color:var(--text-muted)">No pending items! 🎉</p>';
+}
+
+// ── Daily Log ─────────────────────────────────────────────────────────────────
+function renderDailyLog() {
+  const el = document.getElementById('daily-log-list');
+  if(!dailyLogs.length) { el.innerHTML='<p style="color:var(--text-muted)">No log entries yet. Add your first daily update!</p>'; return; }
+  el.innerHTML = [...dailyLogs].reverse().map(l=>`
+    <div class="daily-log-entry">
+      <div class="daily-log-header">
+        <div>
+          <div class="daily-log-title">${l.project}</div>
+          <div class="daily-log-date">${fmtDate(l.date)} • ${l.by}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteLog(${l.id})">🗑️</button>
+      </div>
+      <div class="daily-log-body">${l.note}</div>
+    </div>
+  `).join('');
+}
+
+function openDailyLogModal() {
+  const sel = document.getElementById('dl-project');
+  sel.innerHTML = projects.map(p=>`<option>${p.project}</option>`).join('');
+  document.getElementById('dl-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('dl-by').value = '';
+  document.getElementById('dl-note').value = '';
+  document.getElementById('daily-modal').classList.add('open');
+}
+
+function saveDailyLog() {
+  const note = document.getElementById('dl-note').value.trim();
+  if(!note) { alert('Please enter a note.'); return; }
+  dailyLogs.push({
+    id: Date.now(),
+    project: document.getElementById('dl-project').value,
+    date: document.getElementById('dl-date').value,
+    by: document.getElementById('dl-by').value||'—',
+    note,
+  });
+  save();
+  closeModal('daily-modal');
+  renderDailyLog();
+  toast('Daily log entry saved!');
+}
+
+function deleteLog(id) {
+  dailyLogs = dailyLogs.filter(l=>l.id!==id);
+  save(); renderDailyLog();
+  toast('Log entry deleted.');
+}
+
+// ── Timeline ──────────────────────────────────────────────────────────────────
+function renderTimeline() {
+  const dated = projects.filter(p=>p.timelineEnd||p.date).sort((a,b)=>{
+    const da = a.timelineEnd||a.date||'', db = b.timelineEnd||b.date||'';
+    return db>da?1:db<da?-1:0;
+  });
+  const icons = {'Completed':'✅','Live':'🚀','Deployed':'📡','Active':'🔵','In progress':'🔧','On hold':'⏸️','Ongoing':'🔄','Paused':'⏹️'};
+  document.getElementById('timeline-list').innerHTML = dated.map(p=>`
+    <div class="timeline-item">
+      <div class="timeline-dot">${icons[p.status]||'📋'}</div>
+      <div class="timeline-content">
+        <div class="timeline-title">${p.project}</div>
+        <div class="timeline-meta">
+          👤 ${p.owner} &nbsp;·&nbsp; ${statusBadge(p.status)}
+          ${p.timelineStart?`&nbsp;·&nbsp; ${fmtDate(p.timelineStart)} → ${fmtDate(p.timelineEnd||p.date)}`:''}
+        </div>
+        <div class="timeline-desc">${p.done||''}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Modal – Add / Edit ────────────────────────────────────────────────────────
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title-text').textContent = 'Add Project';
+  ['f-project','f-owner','f-timeline-start','f-timeline-end','f-done','f-pending'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-completion').value='';
+  document.getElementById('f-status').value='In progress';
+  document.getElementById('project-modal').classList.add('open');
+}
+
+function openEditModal(id) {
+  const p = projects.find(x=>x.id===id);
+  if(!p) return;
+  editingId = id;
+  document.getElementById('modal-title-text').textContent = 'Edit Project';
+  document.getElementById('f-project').value = p.project;
+  document.getElementById('f-owner').value = p.owner;
+  document.getElementById('f-status').value = p.status;
+  document.getElementById('f-completion').value = p.completion;
+  document.getElementById('f-timeline-start').value = p.timelineStart||'';
+  document.getElementById('f-timeline-end').value = p.timelineEnd||'';
+  document.getElementById('f-done').value = p.done||'';
+  document.getElementById('f-pending').value = p.pending||'';
+  document.getElementById('project-modal').classList.add('open');
+}
+
+function saveProject() {
+  const name = document.getElementById('f-project').value.trim();
+  const owner = document.getElementById('f-owner').value.trim();
+  if(!name||!owner) { alert('Project name and owner are required.'); return; }
+  const data = {
+    project: name, owner,
+    status: document.getElementById('f-status').value,
+    completion: document.getElementById('f-completion').value,
+    timelineStart: document.getElementById('f-timeline-start').value,
+    timelineEnd: document.getElementById('f-timeline-end').value,
+    done: document.getElementById('f-done').value,
+    pending: document.getElementById('f-pending').value,
+  };
+  if(editingId) {
+    const idx = projects.findIndex(p=>p.id===editingId);
+    projects[idx] = {...projects[idx], ...data};
+    toast('Project updated!');
+  } else {
+    projects.push({id: nextId++, ...data, date:''});
+    toast('Project added!');
+  }
+  save();
+  closeModal('project-modal');
+  renderPage(document.querySelector('.nav-item.active').getAttribute('onclick').match(/'(\w+)'/)[1]);
+  renderDashboard();
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+function openDeleteModal(id) {
+  deletingId = id;
+  document.getElementById('delete-modal').classList.add('open');
+}
+
+function confirmDelete() {
+  projects = projects.filter(p=>p.id!==deletingId);
+  save();
+  closeModal('delete-modal');
+  renderProjectsTable();
+  renderDashboard();
+  toast('Project deleted.');
+}
+
+// ── Close modal ───────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+// ── Export CSV ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  const headers = ['Project','Owner','Status','Completion','Timeline Start','Timeline End','Whats Done','Pending / Next Step'];
+  const rows = projects.map(p=>[p.project,p.owner,p.status,p.completion,p.timelineStart,p.timelineEnd,p.done,p.pending].map(v=>`"${(v||'').replace(/"/g,'""')}"`));
+  const csv = [headers, ...rows].map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'projects_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  toast('CSV exported!');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+renderDashboard();
+</script>
+</body>
+</html>
